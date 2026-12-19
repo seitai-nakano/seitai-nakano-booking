@@ -1294,7 +1294,7 @@ async function invokeNotification(body){try{const{error}=await supabase.function
 async function initLine(){if(manageToken){$('lineStatus').textContent='ご予約内容の確認・変更ができます。';return null}try{if(!window.liff)throw Error('LIFF SDK not loaded');await liff.init({liffId:LIFF_ID});if(!liff.isLoggedIn()){ $('lineStatus').textContent='LINE連携のためログイン画面へ移動します…';liff.login({redirectUri:window.location.href});return null}const p=await liff.getProfile();const accessToken=liff.getAccessToken()||'';lineUser={userId:p.userId,displayName:p.displayName||'',accessToken};$('lineStatus').textContent='LINEで予約完了のお知らせを受け取れます。';const filled=await fillCustomerProfileFromLine(accessToken);if(!filled)loadSavedCustomerProfile();return lineUser}catch(e){console.error(e);$('lineStatus').textContent='オンライン予約をご利用いただけます。';loadSavedCustomerProfile();return null}}
 const lineReadyPromise=initLine();
 async function loadMenus(){
-  const{data,error}=await supabase.from('nakano_menus').select('*').eq('is_active',true).order('display_order');
+  const{data,error}=await supabase.from('nakano_menus').select('*').eq('is_active',true).eq('admin_only',false).order('display_order');
   if(error){$('menus').innerHTML='<span class="muted">メニューを読み込めませんでした。</span>';return}
   menus=data||[];
   if(!manageToken){

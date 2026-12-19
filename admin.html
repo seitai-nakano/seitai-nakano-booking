@@ -2258,14 +2258,23 @@ async function syncAuth(){
   let isAdmin=false;
   if(session){
     const{data:adminAllowed,error:adminCheckError}=await supabase.rpc('nakano_current_user_is_admin');
-    isAdmin=!adminCheckError&&adminAllowed===true;
-    if(!isAdmin){
+    if(!adminCheckError&&adminAllowed===true){
+      isAdmin=true;
+      try{localStorage.setItem('nakano_admin_verified_uid_v1',String(session.user.id))}catch(_){}
+    }else if(adminCheckError){
+      let cachedAdminUid='';
+      try{cachedAdminUid=localStorage.getItem('nakano_admin_verified_uid_v1')||''}catch(_){}
+      isAdmin=cachedAdminUid===String(session.user.id);
+      if(!isAdmin&&$('loginMsg'))$('loginMsg').textContent='ログイン状態を確認できませんでした。再読み込みしてください。';
+    }else{
+      try{localStorage.removeItem('nakano_admin_verified_uid_v1')}catch(_){}
       await supabase.auth.signOut();
       if($('loginMsg'))$('loginMsg').textContent='このアカウントには管理権限がありません。';
     }
+  }else{
+    try{localStorage.removeItem('nakano_admin_verified_uid_v1')}catch(_){}
   }
-
-  $('loginCard')
+$('loginCard')
     .classList
     .toggle(
       'hidden',

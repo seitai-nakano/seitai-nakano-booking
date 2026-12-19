@@ -253,7 +253,7 @@ body{
   <div class="topbar">
     <div class="topline">
       <div class="title">OPEN / CLOSE設定</div>
-      <a class="back" href="./admin.html?_adminv=20261015-compact-readable-v2">管理トップへ</a>
+      <a class="back" href="./admin.html">管理トップへ</a>
     </div>
 
     <div class="dateNav">
@@ -1132,18 +1132,31 @@ function shiftBlockedMonth(delta){
 }
 
 async function ensureAuth(){
-  const {data,error}=await supabase.auth.getUser();
-  if(error||!data?.user){
-    location.replace('./admin.html?_adminv=20261024-security-v5');
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){
+    try{localStorage.removeItem('nakano_admin_verified_uid_v1')}catch(_){}
+    location.replace('./admin.html');
     return false;
   }
+
   const{data:isAdmin,error:adminError}=await supabase.rpc('nakano_current_user_is_admin');
-  if(adminError||isAdmin!==true){
-    await supabase.auth.signOut();
-    location.replace('./admin.html?_adminv=20261024-security-v5');
+  if(!adminError&&isAdmin===true){
+    try{localStorage.setItem('nakano_admin_verified_uid_v1',String(session.user.id))}catch(_){}
+    return true;
+  }
+
+  if(adminError){
+    let cachedAdminUid='';
+    try{cachedAdminUid=localStorage.getItem('nakano_admin_verified_uid_v1')||''}catch(_){}
+    if(cachedAdminUid===String(session.user.id))return true;
+    location.replace('./admin.html');
     return false;
   }
-  return true;
+
+  try{localStorage.removeItem('nakano_admin_verified_uid_v1')}catch(_){}
+  await supabase.auth.signOut();
+  location.replace('./admin.html');
+  return false;
 }
 
 function initialDate(){

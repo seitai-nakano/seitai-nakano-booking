@@ -48,10 +48,16 @@ function addStyles(){
 .adminBookingCalendarNav{width:42px!important;min-width:42px;height:38px;padding:0!important;margin:0!important;border:1px solid #ddd5cc;border-radius:10px;background:#fff;color:#554e48;font-size:20px;font-weight:700}
 .adminBookingCalendarWeek,.adminBookingCalendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .adminBookingCalendarWeek{margin-bottom:4px;color:#8a837d;font-size:10px;text-align:center}
+.adminBookingCalendarWeek span:first-child{color:#b24f55;font-weight:800}
+.adminBookingCalendarWeek span:last-child{color:#4d6fa9;font-weight:800}
 .adminBookingCalendarDay{position:relative;min-width:0;height:55px;padding:5px 2px!important;margin:0!important;border:1px solid #e7e0d7;border-radius:10px;background:#fff;color:#46413d;text-align:center}
 .adminBookingCalendarDay.selected{border-color:#61574d;background:#61574d;color:#fff}
 .adminBookingCalendarDay.today:not(.selected){box-shadow:inset 0 0 0 1px #9a8e82}
 .adminBookingCalendarDay.hasBooking:not(.selected){background:#f4eee8}
+.adminBookingCalendarDay.sunday:not(.selected){border-color:#ebc7ca;background:#fff5f6;color:#b24f55}
+.adminBookingCalendarDay.saturday:not(.selected){border-color:#cbd8ec;background:#f4f8ff;color:#4d6fa9}
+.adminBookingCalendarDay.sunday.hasBooking:not(.selected){background:#fff0f2}
+.adminBookingCalendarDay.saturday.hasBooking:not(.selected){background:#edf4ff}
 .adminBookingCalendarNum{display:block;font-size:14px;font-weight:800;line-height:1.2}
 .adminBookingCalendarCount{display:block;margin-top:3px;font-size:9px;font-weight:800;line-height:1.1;color:#8a5e4f}
 .adminBookingCalendarDay.selected .adminBookingCalendarCount{color:#fff}
@@ -117,6 +123,9 @@ function render(){
     const b=document.createElement('button');
     b.type='button';
     b.className='adminBookingCalendarDay';
+    const weekday=new Date(`${date}T00:00:00`).getDay();
+    if(weekday===0)b.classList.add('sunday');
+    if(weekday===6)b.classList.add('saturday');
     if(date===selected)b.classList.add('selected');
     if(date===today)b.classList.add('today');
     if(count>0)b.classList.add('hasBooking');

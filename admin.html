@@ -8,10 +8,10 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>整体なかの｜管理トップ</title>
-<meta name="nakano-admin-build" content="2026-10-27-line-password-reset-v9">
+<meta name="nakano-admin-build" content="2026-12-19-menu-time-weekend-v1">
 <script>
 (function(){
-  var BUILD='20261027-line-reset-v9';
+  var BUILD='20261219-menu-time-weekend-v1';
   window.addEventListener('pageshow',function(event){
     if(!event.persisted)return;
     try{
@@ -1251,6 +1251,124 @@ details.settingsDetails summary{
   white-space:pre-wrap;
 }
 
+/* メニュー時間設定 */
+.menuTimeCard{
+  border-color:#d7c8bc;
+  background:#fffdfb;
+}
+.menuTimeDetails>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  cursor:pointer;
+  list-style:none;
+  font-size:15px;
+  font-weight:800;
+}
+.menuTimeDetails>summary::-webkit-details-marker{display:none}
+.menuTimeDetails>summary:after{
+  content:"開く";
+  color:#7a7068;
+  font-size:11px;
+  font-weight:700;
+}
+.menuTimeDetails[open]>summary:after{content:"閉じる"}
+.menuTimeInner{padding-top:12px}
+.menuTimeRow{
+  padding:11px 0;
+  border-bottom:1px solid #eee7df;
+}
+.menuTimeRow:last-child{border-bottom:0}
+.menuTimeRowHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.menuTimeName{
+  min-width:0;
+  font-size:13px;
+  font-weight:800;
+}
+.menuTimeCurrent{
+  flex:0 0 auto;
+  padding:4px 8px;
+  border-radius:999px;
+  background:#f4eee8;
+  color:#5f554d;
+  font-size:12px;
+  font-weight:800;
+}
+.menuTimeAdminOnly{
+  display:inline-block;
+  margin-left:5px;
+  padding:2px 5px;
+  border-radius:999px;
+  background:#edf2f8;
+  color:#4a6683;
+  font-size:9px;
+  font-weight:800;
+}
+.menuTimeButtons{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+  margin-top:8px;
+}
+.menuTimeButton{
+  min-width:0;
+  min-height:36px;
+  padding:6px 3px;
+  border:1px solid #ddd5cc;
+  border-radius:9px;
+  background:#fff;
+  color:#49443f;
+  font-size:12px;
+  font-weight:800;
+}
+.menuTimeButton.active{
+  border-color:#61574d;
+  background:#61574d;
+  color:#fff;
+}
+.menuTimeButton.adjust{
+  background:#faf8f5;
+}
+.menuTimeButton:disabled{opacity:.45}
+.menuTimeHint{
+  margin:0 0 6px!important;
+  font-size:11.5px!important;
+}
+@media(max-width:420px){
+  .menuTimeButtons{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .menuTimeButton{min-height:39px;font-size:12.5px}
+}
+
+/* 土日色分け */
+.weekHeader span:first-child{color:#b24f55;font-weight:800}
+.weekHeader span:last-child{color:#4d6fa9;font-weight:800}
+.dayButton.sunday:not(.selected){
+  border-color:#ebc7ca;
+  background:#fff7f7;
+  color:#b24f55;
+}
+.dayButton.saturday:not(.selected){
+  border-color:#cbd8ec;
+  background:#f6f9ff;
+  color:#4d6fa9;
+}
+input.weekendSunday{
+  border-color:#e7c2c5!important;
+  background:#fff8f8!important;
+  color:#a8464d!important;
+}
+input.weekendSaturday{
+  border-color:#c5d4ea!important;
+  background:#f7faff!important;
+  color:#44699f!important;
+}
+
 .adminForgotButton{
   margin-top:8px!important;
   padding:9px 10px!important;
@@ -1411,6 +1529,19 @@ details.settingsDetails summary{
 
 </div>
 
+</section>
+
+<section class="card menuTimeCard" id="menuTimeCard">
+  <details class="menuTimeDetails" id="menuTimeDetails">
+    <summary>メニュー時間設定</summary>
+    <div class="menuTimeInner">
+      <p class="muted menuTimeHint">
+        タップすると15分単位で変更できます。変更後に入れる予約から新しい時間が使われます。
+      </p>
+      <div id="menuTimeList"></div>
+      <div id="menuTimeMsg" class="msg"></div>
+    </div>
+  </details>
 </section>
 
 <section class="card campaignAdminCard" id="campaignAdminCard">
@@ -2345,6 +2476,8 @@ $('loginCard')
 
   renderDaySelector();
 
+  refreshWeekendInputStyles();
+
   await loadDay();
 
   await loadMonthBlockedTimes();
@@ -2543,6 +2676,9 @@ async()=>{
 
 async function loadMenus(){
 
+  const previousMenu=$('menu')?.value||'';
+  const previousEditMenu=$('editMenu')?.value||'';
+
   const {data,error}=
     await supabase
       .from(
@@ -2557,44 +2693,141 @@ async function loadMenus(){
         'display_order'
       );
 
-
   if(error){
-
-    console.error(
-      error
-    );
-
+    console.error(error);
     return;
   }
 
-
-  menus=
-    data||[];
-
+  menus=data||[];
 
   const html=
     '<option value="">メニューを選択</option>'
     +
     menus.map(
       menu=>`
-
         <option value="${esc(menu.id)}">
-
           ${esc(menu.name)}
           ${Number(menu.price).toLocaleString()}円
-
+          ・${Number(menu.minutes)}分
         </option>
-
       `
     ).join('');
 
+  $('menu').innerHTML=html;
+  $('editMenu').innerHTML=html;
 
-  $('menu').innerHTML=
-    html;
+  if(previousMenu&&[...$('menu').options].some(option=>option.value===previousMenu)){
+    $('menu').value=previousMenu;
+  }
+  if(previousEditMenu&&[...$('editMenu').options].some(option=>option.value===previousEditMenu)){
+    $('editMenu').value=previousEditMenu;
+  }
 
-  $('editMenu').innerHTML=
-    html;
+  renderMenuTimeSettings();
 }
+
+function renderMenuTimeSettings(){
+  const box=$('menuTimeList');
+  if(!box)return;
+
+  if(!menus.length){
+    box.innerHTML='<div class="muted">メニューがありません。</div>';
+    return;
+  }
+
+  const presets=[30,45,60,75,90,120];
+
+  box.innerHTML=menus.map(menu=>{
+    const current=Number(menu.minutes)||30;
+    const buttons=[
+      `<button type="button" class="menuTimeButton adjust" data-menu-id="${esc(menu.id)}" data-minutes="${Math.max(15,current-15)}" ${current<=15?'disabled':''}>−15</button>`,
+      ...presets.map(minutes=>`
+        <button type="button"
+          class="menuTimeButton ${minutes===current?'active':''}"
+          data-menu-id="${esc(menu.id)}"
+          data-minutes="${minutes}">
+          ${minutes}分
+        </button>
+      `),
+      `<button type="button" class="menuTimeButton adjust" data-menu-id="${esc(menu.id)}" data-minutes="${Math.min(240,current+15)}" ${current>=240?'disabled':''}>＋15</button>`
+    ].join('');
+
+    return `
+      <div class="menuTimeRow" data-menu-row="${esc(menu.id)}">
+        <div class="menuTimeRowHead">
+          <div class="menuTimeName">
+            ${esc(menu.name)}
+            ${menu.admin_only?'<span class="menuTimeAdminOnly">管理専用</span>':''}
+          </div>
+          <div class="menuTimeCurrent">${current}分</div>
+        </div>
+        <div class="menuTimeButtons">${buttons}</div>
+      </div>
+    `;
+  }).join('');
+
+  box.querySelectorAll('.menuTimeButton[data-menu-id]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+      if(button.disabled)return;
+      const menuId=button.dataset.menuId||'';
+      const minutes=Number(button.dataset.minutes);
+      await updateMenuMinutes(menuId,minutes);
+    });
+  });
+}
+
+async function updateMenuMinutes(menuId,minutes){
+  if(!menuId||!Number.isInteger(minutes)||minutes<15||minutes>240||minutes%15!==0)return;
+
+  const box=$('menuTimeList');
+  const row=box?.querySelector(`[data-menu-row="${CSS.escape(menuId)}"]`);
+  row?.querySelectorAll('button').forEach(button=>button.disabled=true);
+  $('menuTimeMsg').textContent='保存しています…';
+
+  const {error}=await supabase.rpc(
+    'nakano_admin_update_menu_minutes',
+    {p_menu_id:menuId,p_minutes:minutes}
+  );
+
+  if(error){
+    console.error(error);
+    $('menuTimeMsg').textContent='時間を変更できませんでした。';
+    renderMenuTimeSettings();
+    return;
+  }
+
+  const target=menus.find(menu=>String(menu.id)===String(menuId));
+  if(target)target.minutes=minutes;
+
+  $('menuTimeMsg').textContent='変更しました。';
+  renderMenuTimeSettings();
+
+  const menuValue=$('menu')?.value||'';
+  const editMenuValue=$('editMenu')?.value||'';
+  await loadMenus();
+  if(menuValue&&[...$('menu').options].some(option=>option.value===menuValue))$('menu').value=menuValue;
+  if(editMenuValue&&[...$('editMenu').options].some(option=>option.value===editMenuValue))$('editMenu').value=editMenuValue;
+
+  await Promise.all([
+    loadAdminTimes(),
+    editingBooking?loadEditTimes():Promise.resolve()
+  ]);
+}
+
+function applyWeekendInputStyle(input){
+  if(!input)return;
+  input.classList.remove('weekendSunday','weekendSaturday');
+  const value=input.value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return;
+  const day=new Date(`${value}T00:00:00`).getDay();
+  if(day===0)input.classList.add('weekendSunday');
+  if(day===6)input.classList.add('weekendSaturday');
+}
+
+function refreshWeekendInputStyles(){
+  ['date','adminBookingDate','editDate'].forEach(id=>applyWeekendInputStyle($(id)));
+}
+
 
 
 /* ==========================
@@ -4165,6 +4398,15 @@ function renderDaySelector(){
 
       button.className=
         'dayButton';
+
+      const weekday=
+        new Date(
+          `${date}T00:00:00`
+        )
+        .getDay();
+
+      if(weekday===0)button.classList.add('sunday');
+      if(weekday===6)button.classList.add('saturday');
 
 
       button.textContent=
@@ -5749,6 +5991,9 @@ document.addEventListener('input',event=>{
 
 document.addEventListener('change',event=>{
   if(event.target?.closest?.('#adminArea'))scheduleAdminUiStateSave();
+  if(event.target?.matches?.('#date,#adminBookingDate,#editDate')){
+    applyWeekendInputStyle(event.target);
+  }
 },true);
 
 window.addEventListener('scroll',scheduleAdminUiStateSave,{passive:true});
@@ -5785,7 +6030,7 @@ syncAuth();
 -->
 <script type="module">import(`./booking-drag.js?_v=${Date.now()}`);</script>
 <script type="module">import(`./blocked-drag.js?_v=${Date.now()}`);</script>
-<script type="module" src="./admin-booking-calendar.js?v=20260904-1"></script>
+<script type="module" src="./admin-booking-calendar.js?v=20261219-weekend-v1"></script>
 
 
 </main>

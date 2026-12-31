@@ -663,6 +663,7 @@ CLOSE
 <select id="editTime">
 <option value="">時間を選択</option>
 </select>
+<div class="muted" style="font-size:12px">管理者はCLOSE枠も選べます（他の予約・予約不可時間は除外）。</div>
 
 
 <label>お客様名</label>
@@ -2034,13 +2035,11 @@ async function getAvailableTimes(
 
   const {data,error}=
     await supabase.rpc(
-      'nakano_available_slots',
+      'nakano_admin_edit_available_slots',
       {
-        p_date:
-          date,
-
-        p_menu_id:
-          menuId
+        p_booking_id: String(editingBooking.id),
+        p_date: date,
+        p_menu_id: menuId
       }
     );
 
@@ -2160,13 +2159,7 @@ async function loadEditTimes(){
         slot.start_time;
 
 
-      option.textContent=
-        String(
-          slot.start_time
-        ).slice(
-          0,
-          5
-        );
+      option.textContent=String(slot.start_time).slice(0,5)+(slot.is_closed?'（CLOSE）':'');
 
 
       if(

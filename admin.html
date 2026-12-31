@@ -2685,10 +2685,7 @@ async function loadMenus(){
         'nakano_menus'
       )
       .select('*')
-      .eq(
-        'is_active',
-        true
-      )
+      .or('is_active.eq.true,and(id.eq.facial_checkout0,admin_only.eq.true)')
       .order(
         'display_order'
       );
@@ -2698,7 +2695,8 @@ async function loadMenus(){
     return;
   }
 
-  menus=data||[];
+  const editMenus=data||[];
+  menus=editMenus.filter(menu=>menu.is_active===true);
 
   const html=
     '<option value="">メニューを選択</option>'
@@ -2714,7 +2712,7 @@ async function loadMenus(){
     ).join('');
 
   $('menu').innerHTML=html;
-  $('editMenu').innerHTML=html;
+  $('editMenu').innerHTML='<option value="">メニューを選択</option>'+editMenus.map(menu=>`<option value="${esc(menu.id)}">${esc(menu.name)} ${Number(menu.price).toLocaleString()}円${menu.id==='facial_checkout0'?'（予約時間維持）':'・'+Number(menu.minutes)+'分'}</option>`).join('');
 
   if(previousMenu&&[...$('menu').options].some(option=>option.value===previousMenu)){
     $('menu').value=previousMenu;

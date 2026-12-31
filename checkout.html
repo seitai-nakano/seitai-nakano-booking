@@ -81,9 +81,10 @@ function renderProducts(){
   $('products').innerHTML=PRODUCTS.map(p=>`<div class="productRow" data-code="${p.code}" data-name="${p.name}" data-price="${p.price}"><div><div class="productName">${p.name}</div><div class="productPrice">${yen(p.price)}</div></div><input class="qty" type="number" inputmode="numeric" min="0" step="1" value="0" aria-label="${p.name} 数量"><div class="lineAmount">¥0</div></div>`).join('');
   $('products').querySelectorAll('.qty').forEach(x=>x.addEventListener('input',recalc));
 }
+// 会計専用メニューは予約用一覧（is_active=true）に出さない。
 async function loadTreatmentMenus(){
   if(treatmentMenus.length)return;
-  const {data,error}=await supabase.from('nakano_menus').select('id,name,price,minutes,is_active,display_order').eq('is_active',true).order('display_order');
+  const {data,error}=await supabase.from('nakano_menus').select('id,name,price,minutes,is_active,display_order').or('is_active.eq.true,and(id.eq.facial_checkout0,admin_only.eq.true)').order('display_order');
   if(error){console.error(error);treatmentMenus=[];return}
   treatmentMenus=data||[];
 }

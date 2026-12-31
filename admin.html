@@ -1789,7 +1789,7 @@ CLOSE
 </option>
 </select>
 <div id="editTimeButtons" class="adminTimeButtons" aria-label="変更後の時間一覧"></div>
-<div class="muted adminTimeHelp">15分単位。時間をタップすると確定します。</div>
+<div class="muted adminTimeHelp">15分単位。管理者はCLOSE枠も選べます（他の予約・予約不可時間は除外）。</div>
 
 <label>お客様名</label>
 <input id="editName">
@@ -4858,12 +4858,11 @@ async function getAvailableTimes(
 
   const {data,error}=
     await supabase.rpc(
-      'nakano_available_slots',
+      'nakano_admin_edit_available_slots',
       {
-        p_date:
-          date,
-        p_menu_id:
-          menuId
+        p_booking_id: String(editingBooking.id),
+        p_date: date,
+        p_menu_id: menuId
       }
     );
 
@@ -5317,7 +5316,7 @@ async function loadEditTimes(){
   data.forEach(slot=>{
     const option=document.createElement('option');
     option.value=slot.start_time;
-    option.textContent=String(slot.start_time).slice(0,5);
+    option.textContent=String(slot.start_time).slice(0,5)+(slot.is_closed?'（CLOSE）':'');
     box.appendChild(option);
   });
 
@@ -5339,7 +5338,7 @@ async function loadEditTimes(){
     const button=document.createElement('button');
     button.type='button';
     button.className='adminTimeButton'+(box.value===value?' selected':'');
-    button.textContent=value.slice(0,5);
+    button.textContent=value.slice(0,5)+(slot.is_closed?' CLOSE':'');
     button.onclick=()=>{
       box.value=value;
       buttonBox.querySelectorAll('.adminTimeButton').forEach(x=>x.classList.toggle('selected',x===button));

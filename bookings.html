@@ -1041,10 +1041,7 @@ async function loadMenus(){
         'nakano_menus'
       )
       .select('*')
-      .eq(
-        'is_active',
-        true
-      )
+      .or('is_active.eq.true,and(id.eq.facial_checkout0,admin_only.eq.true)')
       .order(
         'display_order'
       );
